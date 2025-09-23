@@ -150,7 +150,7 @@ body {
 }
  
 .calendar-day.today {
-  background: #007bff;
+  background: #1b6bc1;
   color: white;
   font-weight: bold;
 }
