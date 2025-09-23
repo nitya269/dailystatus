@@ -17,8 +17,8 @@ const pool = new Pool({
     })
 // Test DB
 pool.connect()
-  .then(() => console.log("✅ Connected to PostgreSQL"))
-  .catch((err) => console.error("❌ DB connection error", err));
+  .then(() => console.log(" Connected to PostgreSQL"))
+  .catch((err) => console.error("DB connection error", err));
 
 // Routes
 app.get("/", (req, res) => {

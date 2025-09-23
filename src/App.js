@@ -2,7 +2,6 @@ import "./App.css";
 import React from "react";
 
 function App() {
-  // API base URL (adjust if backend runs elsewhere)
   const API_BASE = "http://localhost:5000";
 
   // Live Date & Time
@@ -27,6 +26,14 @@ function App() {
   // Task states
   const [task, setTask] = React.useState("");
   const [tasks, setTasks] = React.useState([]);
+  const [completedDates, setCompletedDates] = React.useState([]); // Task done dates
+
+  // Define holidays (example)
+  const holidays = [
+    new Date(currentTime.getFullYear(), currentTime.getMonth(), 5).toLocaleDateString(),
+    new Date(currentTime.getFullYear(), currentTime.getMonth(), 15).toLocaleDateString(),
+    new Date(currentTime.getFullYear(), currentTime.getMonth(), 25).toLocaleDateString(),
+  ];
 
   // Load tasks from backend
   React.useEffect(() => {
@@ -35,6 +42,9 @@ function App() {
         const res = await fetch(`${API_BASE}/tasks`);
         const data = await res.json();
         setTasks(data);
+
+        const dates = data.map((t) => t.date);
+        setCompletedDates([...new Set(dates)]);
       } catch (err) {
         console.error("Failed to load tasks:", err);
       }
@@ -66,6 +76,10 @@ function App() {
       const savedTask = await res.json();
       setTasks((prev) => [...prev, savedTask]);
       setTask("");
+
+      if (!completedDates.includes(dateString)) {
+        setCompletedDates([...completedDates, dateString]);
+      }
     } catch (err) {
       console.error(err);
       alert("Error saving task: " + err.message);
@@ -83,6 +97,13 @@ function App() {
       });
       const updated = await res.json();
       setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+
+      if (newStatus === "Done" && !completedDates.includes(taskItem.date)) {
+        setCompletedDates([...completedDates, taskItem.date]);
+      }
+      if (newStatus === "Pending" && completedDates.includes(taskItem.date)) {
+        setCompletedDates(completedDates.filter((d) => d !== taskItem.date));
+      }
     } catch (err) {
       console.error(err);
     }
@@ -91,8 +112,16 @@ function App() {
   // Delete task
   const deleteTask = async (id) => {
     try {
+      const taskToDelete = tasks.find((t) => t.id === id);
       await fetch(`${API_BASE}/tasks/${id}`, { method: "DELETE" });
       setTasks((prev) => prev.filter((t) => t.id !== id));
+
+      const remainingTasksOnDate = tasks.filter(
+        (t) => t.date === taskToDelete.date && t.id !== id && t.status === "Done"
+      );
+      if (remainingTasksOnDate.length === 0) {
+        setCompletedDates(completedDates.filter((d) => d !== taskToDelete.date));
+      }
     } catch (err) {
       console.error(err);
     }
@@ -107,11 +136,10 @@ function App() {
 
       {/* Profile + Calendar */}
       <div className="main-row">
-        {/* Left column: Profile + Date/Time */}
+        {/* Left column */}
         <div className="left-col">
           <div className="card profile-row">
             <img src="/tim.jpeg" alt="Profile" className="profile-photo" />
-
             <div className="profile-info">
               <p><strong>Name:</strong> XYZ</p>
               <p><strong>Designation:</strong> Developer</p>
@@ -130,21 +158,39 @@ function App() {
           </div>
         </div>
 
-        {/* Right column: Small Calendar */}
+        {/* Right column - Calendar */}
         <div className="right-col">
           <div className="card calendar-box small-calendar">
             <p className="calendar-title">Calendar</p>
             <div className="calendar-grid">
-              {[...Array(30).keys()].map((d) => (
-                <div
-                  key={d}
-                  className={`calendar-day ${
-                    d + 1 === currentTime.getDate() ? "today" : ""
-                  }`}
-                >
-                  {d + 1}
-                </div>
-              ))}
+              {[...Array(30).keys()].map((d) => {
+                const dayNumber = d + 1;
+                const dateOfDay = new Date(
+                  currentTime.getFullYear(),
+                  currentTime.getMonth(),
+                  dayNumber
+                );
+                const dateStr = dateOfDay.toLocaleDateString();
+
+                const isToday = dayNumber === currentTime.getDate();
+                const isCompleted = completedDates.includes(dateStr);
+                const isHoliday = holidays.includes(dateStr);
+                const isFuture = dateOfDay > currentTime;
+
+                let className = "calendar-day";
+                if (isFuture) className += " future";
+                else if (isCompleted) className += " completed";
+                else if (isHoliday) className += " holiday";
+                else className += " pending";
+
+                if (isToday) className += " today";
+
+                return (
+                  <div key={d} className={className}>
+                    {dayNumber}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
