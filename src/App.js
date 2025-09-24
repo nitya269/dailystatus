@@ -28,6 +28,15 @@ function App() {
   const [tasks, setTasks] = React.useState([]);
   const [completedDates, setCompletedDates] = React.useState([]); // Task done dates
 
+  // Delete Confirmation Popup
+  const [showPopup, setShowPopup] = React.useState(false);
+  const [taskToDelete, setTaskToDelete] = React.useState(null);
+  const [confirmDelete, setConfirmDelete] = React.useState(false);
+
+  // Success Popup
+  const [showSuccessPopup, setShowSuccessPopup] = React.useState(false);
+  const [successMessage, setSuccessMessage] = React.useState("");
+
   // Define holidays (example)
   const holidays = [
     new Date(currentTime.getFullYear(), currentTime.getMonth(), 5).toLocaleDateString(),
@@ -80,6 +89,11 @@ function App() {
       if (!completedDates.includes(dateString)) {
         setCompletedDates([...completedDates, dateString]);
       }
+
+      // Show success popup
+      setSuccessMessage("Task submitted successfully!");
+      setShowSuccessPopup(true);
+      setTimeout(() => setShowSuccessPopup(false), 2000);
     } catch (err) {
       console.error(err);
       alert("Error saving task: " + err.message);
@@ -122,6 +136,11 @@ function App() {
       if (remainingTasksOnDate.length === 0) {
         setCompletedDates(completedDates.filter((d) => d !== taskToDelete.date));
       }
+
+      // Show deletion success popup
+      setSuccessMessage("Task deleted successfully!");
+      setShowSuccessPopup(true);
+      setTimeout(() => setShowSuccessPopup(false), 2000);
     } catch (err) {
       console.error(err);
     }
@@ -136,7 +155,6 @@ function App() {
 
       {/* Profile + Calendar */}
       <div className="main-row">
-        {/* Left column */}
         <div className="left-col">
           <div className="card profile-row">
             <img src="/tim.jpeg" alt="Profile" className="profile-photo" />
@@ -158,7 +176,6 @@ function App() {
           </div>
         </div>
 
-        {/* Right column - Calendar */}
         <div className="right-col">
           <div className="card calendar-box small-calendar">
             <p className="calendar-title">Calendar</p>
@@ -252,9 +269,9 @@ function App() {
                 <td colSpan="8">No tasks submitted yet</td>
               </tr>
             ) : (
-              tasks.map((t) => (
+              tasks.map((t, i) => (
                 <tr key={t.id}>
-                  <td>{t.id}</td>
+                  <td>{i + 1}</td>
                   <td>{t.date}</td>
                   <td>{t.time}</td>
                   <td>{t.project}</td>
@@ -264,9 +281,12 @@ function App() {
                   <td>
                     {t.status}
                     <div style={{ marginTop: "6px" }}>
-                      <button onClick={() => toggleStatus(t)}>Toggle</button>
+                      <button onClick={() => toggleStatus(t)}>Change Status</button>
                       <button
-                        onClick={() => deleteTask(t.id)}
+                        onClick={() => {
+                          setTaskToDelete(t);
+                          setShowPopup(true);
+                        }}
                         style={{ marginLeft: "6px" }}
                       >
                         Delete
@@ -279,8 +299,51 @@ function App() {
           </tbody>
         </table>
       </div>
+
+      {/* Delete Confirmation Popup */}
+      {showPopup && (
+        <div className="modal-overlay">
+          <div className="modal-content">
+            <span className="modal-close" onClick={() => setShowPopup(false)}>❌</span>
+            <h3>You want to delete this task?</h3>
+            <p><strong>{taskToDelete?.details}</strong></p>
+
+            <label>
+              <input
+                type="checkbox"
+                checked={confirmDelete}
+                onChange={(e) => setConfirmDelete(e.target.checked)}
+              />
+              Yes, I want to delete
+            </label>
+
+            <div className="modal-actions">
+              <button
+                className="delete-btn"
+                disabled={!confirmDelete}
+                onClick={() => {
+                  deleteTask(taskToDelete.id);
+                  setShowPopup(false);
+                  setConfirmDelete(false);
+                }}
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Success Popup */}
+      {showSuccessPopup && (
+        <div className="modal-overlay">
+          <div className="modal-content">
+            <h3>{successMessage}</h3>
+            <span className="modal-close" onClick={() => setShowSuccessPopup(false)}>❌</span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
-
 export default App;
