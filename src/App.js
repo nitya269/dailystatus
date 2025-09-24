@@ -36,6 +36,7 @@ function App() {
   // Success Popup
   const [showSuccessPopup, setShowSuccessPopup] = React.useState(false);
   const [successMessage, setSuccessMessage] = React.useState("");
+  const [successColor, setSuccessColor] = React.useState("green"); // color: green/red
 
   // Define holidays (example)
   const holidays = [
@@ -90,8 +91,9 @@ function App() {
         setCompletedDates([...completedDates, dateString]);
       }
 
-      // Show success popup
+      // Show success popup (green)
       setSuccessMessage("Task submitted successfully!");
+      setSuccessColor("green");
       setShowSuccessPopup(true);
       setTimeout(() => setShowSuccessPopup(false), 2000);
     } catch (err) {
@@ -137,8 +139,9 @@ function App() {
         setCompletedDates(completedDates.filter((d) => d !== taskToDelete.date));
       }
 
-      // Show deletion success popup
+      // Show deletion success popup (red)
       setSuccessMessage("Task deleted successfully!");
+      setSuccessColor("red");
       setShowSuccessPopup(true);
       setTimeout(() => setShowSuccessPopup(false), 2000);
     } catch (err) {
@@ -305,7 +308,7 @@ function App() {
         <div className="modal-overlay">
           <div className="modal-content">
             <span className="modal-close" onClick={() => setShowPopup(false)}>❌</span>
-            <h3>You want to delete this task?</h3>
+            <h3 style={{ color: "red" }}>You want to delete this task?</h3>
             <p><strong>{taskToDelete?.details}</strong></p>
 
             <label>
@@ -338,12 +341,12 @@ function App() {
       {showSuccessPopup && (
         <div className="modal-overlay">
           <div className="modal-content">
-            <h3>{successMessage}</h3>
-            <span className="modal-close" onClick={() => setShowSuccessPopup(false)}>❌</span>
+            <h3 style={{ color: successColor }}>{successMessage}</h3>
           </div>
         </div>
       )}
     </div>
   );
 }
+
 export default App;
